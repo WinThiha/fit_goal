@@ -220,7 +220,7 @@ Weight Trend:
 - Current weight: {$context['weight_kg']} kg
 - Change: {$context['weight_change']} kg
 
-Provide friendly, actionable suggestions covering: diet adjustments, meal timing, exercise recommendations, and goal feasibility. Be encouraging and realistic.
+Provide a very precise, short, and actionable markdown summary (max 3 bullet points) covering diet, exercise, and goal feasibility. Be encouraging but perfectly concise.
 PROMPT;
     }
 

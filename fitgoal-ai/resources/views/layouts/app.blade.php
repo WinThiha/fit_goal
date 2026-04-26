@@ -13,35 +13,50 @@
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Lexend:ital,wght@0,600;0,700;0,800;1,800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-        <!-- Flatpickr (date picker) -->
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/themes/airbnb.css">
-        <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
-        <script>
-            document.addEventListener('DOMContentLoaded', () => {
-                if (typeof flatpickr === 'undefined') return;
-                flatpickr('input[type="date"], .js-flatpickr', {
-                    dateFormat: 'Y-m-d',
-                    allowInput: true,
-                });
-            });
-        </script>
+        <!-- Flatpickr for improved Date picking -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+        <link rel="stylesheet" type="text/css" href="https://npmcdn.com/flatpickr/dist/themes/dark.css">
+        <style>
+            /* Customizing Flatpickr dark theme slightly to match fitgoal dashboard colors */
+            .flatpickr-calendar.dark {
+                background: #1E1E1E;
+                border: 1px solid #333333;
+                box-shadow: 0 0 15px rgba(216,27,96,0.1);
+            }
+            .flatpickr-calendar.dark .flatpickr-day.selected {
+                background: #D81B60;
+                border-color: #D81B60;
+            }
+            .flatpickr-calendar.dark .flatpickr-day:hover {
+                background: #423033;
+            }
+            /* Make the year input more prominent for easier selection */
+            .flatpickr-current-month .numInputWrapper {
+                width: 7ch;
+            }
+        </style>
+        <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     </head>
-    <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100">
+    <body class="font-sans antialiased dark pb-[80px] md:pb-0 pt-[80px] md:pt-[80px] bg-background">
+        <div class="min-h-screen bg-background text-on-background selection:bg-primary-container selection:text-white">
             @include('layouts.navigation')
 
             <!-- Page Heading -->
             @isset($header)
-                <header class="bg-white shadow">
+                @if(trim($header) !== '')
+                <header class="bg-surface border-b border-outline-variant">
                     <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
                         {{ $header }}
                     </div>
                 </header>
+                @endif
             @endisset
 
             <!-- Page Content -->
@@ -49,5 +64,21 @@
                 {{ $slot }}
             </main>
         </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                // Initialize Flatpickr on all date inputs to give a dark-mode compatible 
+                // and easily typable/scrollable year selection instead of the clunky native picker
+                flatpickr("input[type='date']", {
+                    theme: "dark",
+                    dateFormat: "Y-m-d",
+                    disableMobile: true, // Force custom dark picker everywhere
+                    onChange: function(selectedDates, dateStr, instance) {
+                        class EventPolyfill { constructor(e){ return new window.Event(e); } }
+                        instance.element.dispatchEvent(new window.Event('change'));
+                    }
+                });
+            });
+        </script>
     </body>
 </html>
