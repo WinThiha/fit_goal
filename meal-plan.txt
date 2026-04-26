@@ -1,0 +1,277 @@
+╭─── Claude Code v2.1.119 ─────────────────────────────────────────────────────╮
+│                             │ Tips for getting started                       │
+│     Welcome back Brycen!    │ Run /init to create a CLAUDE.md file with ins… │
+│                             │ ────────────────────────────────────────────── │
+│           ▐▛███▜▌           │ Recent activity                                │
+│          ▝▜█████▛▘          │ No recent activity                             │
+│            ▘▘ ▝▝            │                                                │
+│                             │                                                │
+│   Sonnet 4.6 · Claude Pro   │                                                │
+│     ~\Projects\fit_goal     │                                                │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+  /remote-control is active · Code in CLI or at https://claude.ai/code/session_01XKn8BJaUuLikpdKeWFM5K6
+
+❯ /usage 
+  ⎿  Status dialog dismissed
+
+❯ /opsx:explore I want to add meal plan generation inside user profile page.    
+Meal plan should use AI suggestion to suggest a random 7-day meal plan          
+(Mon-Fri) that should be beneficial for the user's goals and targets.           
+
+● Let me get a quick lay of the land before we dig in.
+
+  Searched for 4 patterns, read 6 files, listed 3 directories (ctrl+o to expand)
+
+● Now I have a solid picture of the app. Let me explore with you.
+
+  ---
+  What I'm seeing
+
+  The app is a Laravel + Tailwind fitness tracker with:
+
+  User ──has─▶ UserProfile (weight, height, age, target_weight, activity_level,
+  daily_calorie_target)
+       ──has─▶ DailyFoodLog (food entries parsed by Gemini AI)
+
+  GeminiService ──▶ parseTextFood()   → JSON food items
+                 ──▶ parseImageFood()  → JSON food items
+                 ──▶ generateSuggestions() → freeform text advice
+
+  The profile page (profile/edit.blade.php) currently has three partials:
+  profile info, password change, delete account. The Gemini integration is
+  already working.
+
+  ---
+  Let's think through the meal plan feature
+
+  A few interesting tensions to explore before we jump to implementation:
+
+  1. Mon–Fri or Mon–Sun?
+
+  You said "Mon-Fri" in the description but also "7-day". Which do you actually
+  want?
+  - Mon–Fri = 5 days, typical work-week framing, easy to regenerate weekly
+  - Mon–Sun = 7 days, complete week, more natural for meal planning
+
+  2. Where does it live — and how does it stay?
+
+  Option A: Ephemeral (generate + display, no storage)
+  ┌─────────────┐    POST     ┌─────────────┐    Gemini    ┌──────────────┐
+  │ Profile page│ ──────────▶ │  Controller │ ───────────▶ │  Meal Plan   │
+  │             │ ◀────────── │             │              │  (in session)│
+  │  [Generate] │  blade view │             │              └──────────────┘
+  └─────────────┘             └─────────────┘
+  Pros: No migration, simple
+  Cons: Lost on page reload, can't track history
+
+  Option B: Persisted (saved to DB)
+  ┌─────────────┐    POST     ┌─────────────┐    Gemini    ┌──────────────┐
+  │ Profile page│ ──────────▶ │  Controller │ ───────────▶ │  meal_plans  │
+  │             │ ◀────────── │             │ ─────────── ▶│  table (DB)  │
+  │  [Generate] │  reloads    │             │              └──────────────┘
+  └─────────────┘             └─────────────┘
+  Pros: Persisted, can show "current plan", track history
+  Cons: Needs migration
+
+  Which direction feels right? Given you already have UserProfileHistory,
+  persistence seems to match the pattern of this app.
+
+  3. What profile data does the AI use?
+
+  The UserProfile already has a lot of useful data:
+  - weight_kg, target_weight_kg → deficit/surplus goal
+  - daily_calorie_target → daily budget
+  - activity_level → how active they are
+  - gender, date_of_birth → age and metabolic differences
+
+  The generateSuggestions() method already composes a rich prompt from this. The
+   meal plan prompt would be similar but ask for structured JSON (like food
+  parsing does) rather than freeform text.
+
+  4. What's the output shape?
+
+  A 7-day plan could be:
+  Option A: Simple (meal names only)
+  Monday: Breakfast - Oatmeal, Lunch - Chicken salad, Dinner - Salmon & veggies
+
+  Option B: Detailed (with calories per meal)
+  {
+    "Monday": {
+      "breakfast": {"name": "Oatmeal with berries", "calories": 350},
+      "lunch": {"name": "Grilled chicken salad", "calories": 450},
+      "dinner": {"name": "Baked salmon", "calories": 550},
+      "total": 1350
+    }, ...
+  }
+
+  Option C: Super detailed (with ingredients)
+  Full recipes — probably too much for the profile page
+
+  Option B feels like the sweet spot — shows nutritional intent without
+  overwhelming the UI, and lets you validate that the plan respects the calorie
+  target.
+
+  ---
+  Questions I'd love to hear your thinking on:
+
+  1. Storage: ephemeral session or persisted to DB?
+  2. Days: Mon–Fri (5) or Mon–Sun (7)? (The feature name says 7-day but the
+  description says Mon-Fri)
+  3. Meal detail level: just names, or names + calories?
+  4. Regeneration: one-click "regenerate" to get a fresh random plan?
+  5. Locale: the app supports en/my/ja — should the meal suggestions be
+  localized? (e.g., Myanmar cuisine for my locale)
+
+✻ Churned for 1m 10s
+
+❯ 1. Persist to DB. 2. I meant mon-sun. 3. Names + Calories. 4. Yes. 5. Yes.    
+
+● Let me check the migration patterns and the existing archived changes to stay
+  consistent.
+
+  Read 2 files, listed 2 directories (ctrl+o to expand)
+
+● Solid picture now. Here's how everything fits together:
+
+  ---
+  The Design
+
+  Database
+
+  A new meal_plans table, following the same patterns as daily_food_logs:
+
+  meal_plans
+  ├── id
+  ├── user_id          FK → users (cascade delete)
+  ├── locale           en / my / ja (snapshot of locale at generation time)
+  ├── plan_data        JSON — the 7-day plan
+  └── timestamps
+
+  Each "Regenerate" creates a new row; the profile page always shows the latest
+  one (same pattern as UserProfileHistory). No upsert needed — history is free.
+
+  plan_data JSON shape (what Gemini returns):
+  {
+    "monday":    { "breakfast": {"name":"...", "calories": 350}, "lunch": {...},
+   "dinner": {...}, "total": 1300 },
+    "tuesday":   { ... },
+    ...
+    "sunday":    { ... }
+  }
+
+  ---
+  What gets built
+
+  New files:
+    database/migrations/..._create_meal_plans_table.php
+    app/Models/MealPlan.php
+    app/Http/Controllers/MealPlanController.php
+    resources/views/profile/partials/meal-plan.blade.php
+    resources/lang/en/meal_plan.php  (+ my, ja)
+
+  Modified files:
+    app/Services/GeminiService.php          ← new generateMealPlan() method
+    resources/views/profile/edit.blade.php  ← include the new partial
+    routes/web.php                          ← POST /profile/meal-plan
+    app/Models/User.php                     ← hasMany(MealPlan::class)
+
+  ---
+  The flow
+
+  Profile page loads
+  │
+  ├── latest MealPlan exists? → show it + [Regenerate] button
+  └── no plan yet?            → show empty state + [Generate Meal Plan] button
+
+  [Generate/Regenerate] clicked
+  │
+  POST /profile/meal-plan
+  │
+  MealPlanController::store()
+  │
+  GeminiService::generateMealPlan($user)
+  │   → builds prompt with: daily_calorie_target, weight goal direction,
+  │     activity_level, age, gender, locale
+  │   → asks Gemini for structured JSON (7 days, 3 meals + total each day)
+  │
+  MealPlan::create([...])  ← store raw JSON
+  │
+  redirect back → profile page shows new plan
+
+  ---
+  One thing to nail down — the prompt strategy
+
+  The existing generateSuggestions() returns freeform text. The new one needs
+  strict JSON like callGemini() does for food parsing. Two options:
+
+  A) Extend callGemini() — pass a meal plan prompt, it returns parsed JSON.
+  Reuses the markdown-stripping + JSON validation logic.
+
+  B) New private method callGeminiJson() — same logic, but generic. Cleaner if
+  you ever add more JSON-returning calls.
+
+  I'd lean toward B — a private callGeminiJson(string $prompt): array that both
+  food parsing and meal plans use, avoiding duplication.
+
+  ---
+  Locale-aware meal suggestions
+
+  The locale instruction already exists (getLocaleInstruction()). For meal
+  plans, the locale matters even more — a Myanmar user should get Myanmar
+  dishes, a Japanese user gets Japanese food. The prompt will explicitly say
+  "suggest meals typical of [locale cuisine]."
+
+  ---
+  Any of this feel off to you? If it all looks good, we can move to
+  /opsx:propose to lock it in and generate the task list.
+
+✻ Churned for 40s
+
+※ recap: Adding a persisted AI-generated 7-day meal plan to the profile page using Gemini, with calories per meal and locale-aware cuisine. Ready to run /opsx:propose to lock in the design and generate tasks. (disable recaps in /config)
+
+❯ /opsx:propose Use path B for prompt strategy.                                 
+
+● Bash(cd C:/Users/BCMM136/Projects/fit_goal && openspec new change
+      "add-meal-plan-generation")
+  ⎿  - Creating change 'add-meal-plan-generation'...
+     ✔ Created change 'add-meal-plan-generation' at openspec/changes/add-me
+     al-plan-generation/ (schema: spec-driven)
+
+● Bash(cd C:/Users/BCMM136/Projects/fit_goal && openspec status --change
+      "add-meal-plan-generation" --json)
+  ⎿  - Loading change status...
+     {
+       "changeName": "add-meal-plan-generation",
+     … +38 lines (ctrl+o to expand)
+
+● Bash(cd C:/Users/BCMM136/Projects/fit_goal && openspec instructions proposal
+      --change "add-meal-plan-generation" --json)
+  ⎿  - Generating instructions...
+     {
+       "changeName": "add-meal-plan-generation",
+     … +36 lines (ctrl+o to expand)
+
+  Listed 1 directory (ctrl+o to expand)
+
+● Write(openspec\changes\add-meal-plan-generation\proposal.md)
+  ⎿  User rejected write toopenspec\changes\add-meal-plan-generation\proposal.md
+
+       1 ## Why
+       2 
+       3 Users need concrete, personalised guidance on what to eat — not 
+         just a calorie target. An AI-generated 7-day meal plan, tailored
+          to each user's goals, weight direction, activity level, and pre
+         ferred language, closes that gap without requiring manual nutrit
+         ionist input.
+       4 
+       5 ## What Changes
+       6 
+       7 - A new `meal_plans` table persists generated plans per user.
+       8 - A new `MealPlanController` handles plan generation requests.
+       9 - `GeminiService` gains a `generateMealPlan()` method backed by 
+         a private `callGeminiJson()` helper (shared with food parsing) t
+         hat enforces structured JSON output from the API.
+      10 - The profile edit page gains a new "Meal Plan" section that dis
+         plays the latest plan and a Generate / Regenerate button.
+     … +19 lines

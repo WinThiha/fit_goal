@@ -1,0 +1,49 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/settings.json
+.idea/
+
+# Build & Dependencies
+node_modules/
+dist/
+build/
+
+# Environment
+.env
+.env.*.local
+*.log
+
+# Temporary Files
+tmp/
+temp/
+*.tmp
+
+# OS Temporary
+$RECYCLE.BIN/
+.Spotlight-V100
+.Trashes
+
+# IDEs (keep .vscode, .idea, .cursor for shared config)
+# but ignore user-specific settings if not already above
+
+# Node
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# PHP/Laravel (in case of root-level artisan or composer operations)
+composer.phar
+vendor/
+**/vendor/
+composer.lock
+
+# Dot-folders shared with team (included in git)
+# .claude/, .gemini/, .github/, .opencode/ are committed
+
+# Dot-folders excluded from git
+.brycen/
