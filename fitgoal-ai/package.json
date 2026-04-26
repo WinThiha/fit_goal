@@ -7,10 +7,11 @@
         "dev": "vite"
     },
     "dependencies": {
+        "@tailwindcss/container-queries": "^0.1.1",
         "axios": "^1.15.2"
     },
     "devDependencies": {
-        "@tailwindcss/forms": "^0.5.2",
+        "@tailwindcss/forms": "^0.5.11",
         "@tailwindcss/vite": "^4.0.0",
         "alpinejs": "^3.4.2",
         "autoprefixer": "^10.4.2",
