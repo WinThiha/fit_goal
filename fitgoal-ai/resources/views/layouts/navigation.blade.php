@@ -15,14 +15,17 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('navigation.dashboard') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('profile.health.edit')" :active="request()->routeIs('profile.health.edit')">
+                        {{ __('navigation.profile') }}
+                    </x-nav-link>
                     <x-nav-link :href="route('food.create')" :active="request()->routeIs('food.create')">
                         {{ __('navigation.log_food') }}
                     </x-nav-link>
                     <x-nav-link :href="route('food.history')" :active="request()->routeIs('food.history*')">
                         {{ __('navigation.history') }}
                     </x-nav-link>
-                    <x-nav-link :href="route('profile.health.edit')" :active="request()->routeIs('profile.health.edit')">
-                        {{ __('navigation.profile') }}
+                    <x-nav-link :href="route('meal-plan.index')" :active="request()->routeIs('meal-plan.*')">
+                        {{ __('navigation.meal_plan') }}
                     </x-nav-link>
                 </div>
             </div>
@@ -57,7 +60,7 @@
 
                     <x-slot name="content">
                         <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('navigation.profile') }}
+                            {{ __('navigation.user_info') }}
                         </x-dropdown-link>
 
                         <!-- Authentication -->
@@ -102,10 +105,6 @@
             </div>
 
             <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    {{ __('navigation.profile') }}
-                </x-responsive-nav-link>
-
                 <!-- Authentication -->
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

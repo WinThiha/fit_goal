@@ -7,6 +7,7 @@ use App\Http\Controllers\FoodLogController;
 use App\Http\Controllers\FoodHistoryController;
 use App\Http\Controllers\SuggestionController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MealPlanController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -19,8 +20,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/setup', [UserProfileController::class, 'store'])->name('profile.store');
 });
 
-// Authenticated routes requiring profile
-Route::middleware(['auth', 'verified', \App\Http\Middleware\RequireProfile::class])->group(function () {
+// Authenticated routes
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Health profile
@@ -38,6 +39,10 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequireProfile::clas
 
     // AI Suggestions
     Route::post('/suggestions/generate', [SuggestionController::class, 'generate'])->name('suggestions.generate');
+
+    // Meal plan
+    Route::get('/meal-plan', [MealPlanController::class, 'index'])->name('meal-plan.index');
+    Route::post('/meal-plan', [MealPlanController::class, 'store'])->name('meal-plan.store');
 
     // Locale
     Route::patch('/locale', [LocaleController::class, 'update'])->name('locale.update');

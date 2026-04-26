@@ -16,6 +16,20 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+        <!-- Flatpickr (date picker) -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/themes/airbnb.css">
+        <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                if (typeof flatpickr === 'undefined') return;
+                flatpickr('input[type="date"], .js-flatpickr', {
+                    dateFormat: 'Y-m-d',
+                    allowInput: true,
+                });
+            });
+        </script>
     </head>
     <body class="font-sans antialiased">
         <div class="min-h-screen bg-gray-100">

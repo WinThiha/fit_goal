@@ -13,13 +13,16 @@
             @endif
 
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
-                <form method="POST" action="{{ route('profile.update') }}">
+                <form method="POST" action="{{ $profile->exists ? route('profile.update') : route('profile.store') }}">
                     @csrf
-                    @method('PUT')
+                    @if($profile->exists)
+                        @method('PUT')
+                    @endif
 
                     <div class="mb-4">
                         <x-input-label for="date_of_birth" :value="__('profile.date_of_birth')" />
-                        <x-text-input id="date_of_birth" name="date_of_birth" type="date" class="mt-1 block w-full"
+                        <x-text-input id="date_of_birth" name="date_of_birth" type="text" class="js-flatpickr mt-1 block w-full"
+                            placeholder="YYYY-MM-DD" autocomplete="off"
                             :value="old('date_of_birth', $profile->date_of_birth?->format('Y-m-d'))" required />
                         <x-input-error :messages="$errors->get('date_of_birth')" class="mt-2" />
                     </div>

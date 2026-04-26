@@ -12,8 +12,9 @@
             <form method="GET" class="mb-6 flex gap-3 items-end">
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Filter by Date</label>
-                    <input type="date" name="date" value="{{ request('date') }}"
-                        class="mt-1 border-gray-300 rounded-md shadow-sm">
+                    <input type="text" name="date" value="{{ request('date') }}"
+                        placeholder="YYYY-MM-DD" autocomplete="off"
+                        class="js-flatpickr mt-1 border-gray-300 rounded-md shadow-sm">
                 </div>
                 <button type="submit" class="px-3 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 text-sm">Filter</button>
                 @if(request('date'))
@@ -23,14 +24,15 @@
 
             <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
                 @forelse($logs as $log)
+                @php $logDate = \Illuminate\Support\Carbon::parse($log->log_date)->format('Y-m-d'); @endphp
                 <div class="flex items-center justify-between p-4 border-b">
                     <div>
-                        <p class="font-semibold">{{ $log->log_date }}</p>
+                        <p class="font-semibold">{{ $logDate }}</p>
                         <p class="text-sm text-gray-500">{{ $log->entry_count }} {{ $log->entry_count == 1 ? 'entry' : 'entries' }}</p>
                     </div>
                     <div class="flex items-center gap-4">
                         <span class="font-bold text-indigo-600">{{ number_format($log->day_total, 0) }} kcal</span>
-                        <button onclick="showDetail('{{ $log->log_date }}')"
+                        <button onclick="showDetail('{{ $logDate }}')"
                             class="px-3 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded">
                             View Details
                         </button>
