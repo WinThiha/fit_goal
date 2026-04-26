@@ -34,11 +34,11 @@ class UserProfileController extends Controller
             'activity_level'       => ['nullable', 'in:sedentary,lightly_active,moderately_active,very_active,extra_active'],
         ]);
 
-        $profile = $request->user()->profile()->create($data);
+        // Calculate daily calorie target before inserting so the column is populated on creation
+        $tempProfile = new \App\Models\UserProfile($data);
+        $data['daily_calorie_target'] = $this->calculator->calculateRequiredDailyDeficit($tempProfile);
 
-        // Calculate and store daily calorie target
-        $profile->daily_calorie_target = $this->calculator->calculateRequiredDailyDeficit($profile);
-        $profile->save();
+        $profile = $request->user()->profile()->create($data);
 
         return redirect()->route('dashboard')->with('success', __('profile.profile_updated'));
     }
