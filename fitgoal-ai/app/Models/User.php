@@ -45,4 +45,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(UserProfileHistory::class);
     }
+
+    public function mealPlans()
+    {
+        return $this->hasMany(MealPlan::class);
+    }
+
+    public function latestMealPlan()
+    {
+        return $this->hasOne(MealPlan::class)->latestOfMany();
+    }
 }
