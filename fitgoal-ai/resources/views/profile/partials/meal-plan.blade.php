@@ -1,19 +1,19 @@
 @php
     $days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
     $meals = [
-        'breakfast' => ['icon' => '🌅', 'iconBg' => 'bg-amber-50',  'label' => 'text-amber-700'],
-        'lunch'     => ['icon' => '🍱', 'iconBg' => 'bg-sky-50',    'label' => 'text-sky-700'],
-        'dinner'    => ['icon' => '🌙', 'iconBg' => 'bg-indigo-50', 'label' => 'text-indigo-700'],
+        'breakfast' => ['icon' => 'wb_sunny',     'tone' => 'amber'],
+        'lunch'     => ['icon' => 'restaurant',   'tone' => 'sky'],
+        'dinner'    => ['icon' => 'nights_stay',  'tone' => 'indigo'],
     ];
 @endphp
 
-<section>
-    <header class="flex items-start justify-between gap-4">
+<section class="text-on-surface">
+    <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-gray-300 dark:border-[#333333] pb-stack-sm">
         <div>
-            <h2 class="text-xl font-semibold text-gray-900">
+            <h1 class="font-headline-lg text-[28px] sm:text-[32px] text-gray-900 dark:text-on-surface">
                 {{ __('meal_plan.title') }}
-            </h2>
-            <p class="mt-1 text-sm text-gray-600">
+            </h1>
+            <p class="mt-1 font-body-md text-sm text-gray-600 dark:text-tertiary">
                 {{ __('meal_plan.intro') }}
             </p>
         </div>
@@ -22,10 +22,8 @@
             <form method="post" action="{{ route('meal-plan.store') }}" class="shrink-0">
                 @csrf
                 <button type="submit"
-                    class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-md shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582M20 20v-5h-.581M5.5 9A7.5 7.5 0 0119 12.5M18.5 15A7.5 7.5 0 015 11.5"/>
-                    </svg>
+                    class="inline-flex items-center gap-2 bg-primary-container hover:bg-inverse-primary text-white font-label-caps text-[12px] uppercase tracking-[0.2em] px-5 py-3 rounded transition-colors shadow-lg shadow-primary-container/20">
+                    <span class="material-symbols-outlined text-base">refresh</span>
                     {{ __('meal_plan.regenerate_button') }}
                 </button>
             </form>
@@ -38,74 +36,80 @@
             x-show="show"
             x-transition
             x-init="setTimeout(() => show = false, 3000)"
-            class="mt-4 text-sm font-medium text-green-600"
+            class="mt-stack-md text-sm font-medium text-emerald-400"
         >{{ __('meal_plan.generated_success') }}</p>
     @endif
 
     @if (session('meal_plan_error'))
-        <p class="mt-4 text-sm font-medium text-red-600">
+        <p class="mt-stack-md text-sm font-medium text-error">
             {{ session('meal_plan_error') }}
         </p>
     @endif
 
     @if ($mealPlan)
-        <p class="mt-3 text-xs text-gray-500">
+        <p class="mt-stack-sm font-label-caps text-[10px] text-gray-500 dark:text-tertiary uppercase tracking-[0.2em]">
             {{ __('meal_plan.generated_at', ['date' => $mealPlan->created_at->format('Y-m-d H:i')]) }}
         </p>
 
-        <div class="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="mt-stack-md grid grid-cols-1 lg:grid-cols-2 gap-stack-md">
             @foreach ($days as $day)
                 @php $dayData = $mealPlan->plan_data[$day] ?? null; @endphp
                 @if ($dayData)
-                    <div class="border border-gray-200 rounded-xl bg-white shadow-sm overflow-hidden">
-                        <div class="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-indigo-50 to-purple-50 border-b border-gray-200">
-                            <h3 class="text-base font-bold text-gray-900">
-                                {{ __('meal_plan.days.' . $day) }}
-                            </h3>
-                            <span class="inline-flex items-baseline gap-1 text-sm">
-                                <span class="font-semibold text-indigo-700">{{ $dayData['total'] ?? 0 }}</span>
-                                <span class="text-xs text-gray-500">{{ __('meal_plan.calories_unit') }}</span>
-                            </span>
-                        </div>
+                    <article class="bg-[#1E1E1E] border border-[#333333] rounded-xl overflow-hidden relative group hover:border-primary-container/60 transition-colors">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-primary-container"></div>
 
-                        <div class="divide-y divide-gray-100">
+                        <header class="flex items-center justify-between px-stack-md py-stack-sm bg-[#0A0A0A] border-b border-[#333333] pl-6">
+                            <h2 class="font-headline-md text-[18px] text-on-surface uppercase tracking-wider">
+                                {{ __('meal_plan.days.' . $day) }}
+                            </h2>
+                            <div class="text-right">
+                                <span class="block font-label-caps text-[9px] text-tertiary uppercase tracking-[0.2em]">{{ __('meal_plan.daily_total') }}</span>
+                                <span class="font-headline-md text-[18px] text-primary-container">
+                                    {{ $dayData['total'] ?? 0 }}
+                                    <span class="text-[10px] text-tertiary font-body-md">{{ __('meal_plan.calories_unit') }}</span>
+                                </span>
+                            </div>
+                        </header>
+
+                        <div class="divide-y divide-[#333333]">
                             @foreach ($meals as $meal => $cfg)
                                 @php $mealData = $dayData[$meal] ?? null; @endphp
                                 @if ($mealData)
-                                    <div class="flex items-start gap-3 px-5 py-3">
-                                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full {{ $cfg['iconBg'] }} text-lg">
-                                            {{ $cfg['icon'] }}
+                                    <div class="flex items-start gap-stack-sm px-stack-md py-stack-sm pl-6">
+                                        <div class="shrink-0 bg-surface-container-highest p-2 rounded-full flex items-center justify-center">
+                                            <span class="material-symbols-outlined text-primary-container text-[18px]">{{ $cfg['icon'] }}</span>
                                         </div>
                                         <div class="flex-1 min-w-0">
-                                            <p class="text-xs font-semibold uppercase tracking-wide {{ $cfg['label'] }}">
+                                            <p class="font-label-caps text-[10px] text-tertiary uppercase tracking-[0.2em]">
                                                 {{ __('meal_plan.meals.' . $meal) }}
                                             </p>
-                                            <p class="mt-0.5 text-sm text-gray-800 leading-snug">
+                                            <p class="mt-0.5 font-body-md text-[15px] text-on-surface leading-snug">
                                                 {{ $mealData['name'] ?? '' }}
                                             </p>
                                         </div>
                                         <div class="shrink-0 text-right">
-                                            <p class="text-sm font-medium text-gray-900">
-                                                {{ $mealData['calories'] ?? 0 }}
-                                            </p>
-                                            <p class="text-[10px] uppercase text-gray-400 tracking-wide">
-                                                {{ __('meal_plan.calories_unit') }}
-                                            </p>
+                                            <span class="font-headline-md text-[16px] text-on-surface">{{ $mealData['calories'] ?? 0 }}</span>
+                                            <span class="block font-label-caps text-[9px] text-tertiary uppercase tracking-[0.2em]">{{ __('meal_plan.calories_unit') }}</span>
                                         </div>
                                     </div>
                                 @endif
                             @endforeach
                         </div>
-                    </div>
+                    </article>
                 @endif
             @endforeach
         </div>
     @else
-        <div class="mt-6 p-8 border-2 border-dashed border-gray-300 rounded-xl text-center bg-gray-50">
-            <p class="text-sm text-gray-600">{{ __('meal_plan.empty_state') }}</p>
-            <form method="post" action="{{ route('meal-plan.store') }}" class="mt-4">
+        <div class="mt-stack-lg bg-[#1E1E1E] border border-dashed border-[#333333] rounded-xl p-stack-lg text-center">
+            <span class="material-symbols-outlined text-primary-container text-[48px]">restaurant_menu</span>
+            <p class="mt-stack-sm font-body-md text-tertiary">{{ __('meal_plan.empty_state') }}</p>
+            <form method="post" action="{{ route('meal-plan.store') }}" class="mt-stack-md">
                 @csrf
-                <x-primary-button>{{ __('meal_plan.generate_button') }}</x-primary-button>
+                <button type="submit"
+                    class="inline-flex items-center gap-2 bg-primary-container hover:bg-inverse-primary text-white font-label-caps text-[12px] uppercase tracking-[0.2em] px-6 py-3 rounded transition-colors shadow-lg shadow-primary-container/20">
+                    <span class="material-symbols-outlined text-base">add</span>
+                    {{ __('meal_plan.generate_button') }}
+                </button>
             </form>
         </div>
     @endif

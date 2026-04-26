@@ -1,15 +1,7 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('navigation.meal_plan') }}
-        </h2>
-    </x-slot>
-
-    <div class="py-12">
-        <div class="max-w-5xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white shadow sm:rounded-lg p-6 sm:p-8">
-                @include('profile.partials.meal-plan', ['mealPlan' => $mealPlan])
-            </div>
+    <div class="flex-grow pt-8 pb-24 md:pb-12 px-4 md:px-container-padding">
+        <div class="container mx-auto max-w-5xl">
+            @include('profile.partials.meal-plan', ['mealPlan' => $mealPlan])
         </div>
     </div>
 </x-app-layout>

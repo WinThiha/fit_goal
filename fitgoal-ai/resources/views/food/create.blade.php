@@ -9,6 +9,13 @@
             <p class="font-body-md text-[16px] text-secondary">Record your intake. Precision drives performance.</p>
         </header>
 
+        <!-- Date Picker -->
+        <div class="flex flex-col gap-2 w-full md:w-fit">
+            <label for="log-date" class="font-label-caps text-[12px] text-tertiary uppercase tracking-wider">Log Date</label>
+            <input type="date" id="log-date" value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}"
+                class="bg-[#1E1E1E] text-on-surface px-4 py-2 rounded border border-[#333333] hover:border-primary-container transition-colors focus:ring-1 focus:ring-primary-container outline-none font-body-md">
+        </div>
+
         <!-- Input Type Toggle -->
         <div class="flex bg-surface-container-highest rounded-lg p-1 border border-outline-variant w-full md:w-fit self-start">
             <button id="tab-text" onclick="switchTab('text')" class="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2 rounded bg-primary-container text-on-primary-container font-label-caps text-[12px] uppercase transition-all shadow-[0_0_10px_rgba(216,27,96,0.3)]">
@@ -85,7 +92,7 @@
                 <input type="hidden" name="image_path" id="hidden-image-path">
                 <input type="hidden" name="gemini_response" id="hidden-gemini-response">
                 <input type="hidden" name="total_calories" id="hidden-total-calories">
-                <input type="hidden" name="log_date" value="{{ now()->toDateString() }}">
+                <input type="hidden" name="log_date" id="hidden-log-date" value="{{ now()->toDateString() }}">
 
                 <div class="bg-surface-container-lowest p-[24px] border-t border-outline-variant flex gap-4">
                     <button type="submit" class="flex-1 bg-primary-container text-on-primary-container font-label-caps text-[12px] uppercase py-4 rounded-lg shadow-[0_4px_14px_rgba(216,27,96,0.2)] hover:bg-inverse-primary hover:scale-[1.02] transition-all flex items-center justify-center gap-2">
@@ -105,6 +112,13 @@
     let currentTab = 'text';
     const classActive = "flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2 rounded bg-primary-container text-on-primary-container font-label-caps text-[12px] uppercase transition-all shadow-[0_0_10px_rgba(216,27,96,0.3)]";
     const classInactive = "flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2 rounded text-secondary hover:text-on-surface hover:bg-surface-container transition-all font-label-caps text-[12px] uppercase";
+
+    // Keep hidden log_date in sync with the picker, including any later changes
+    document.addEventListener('DOMContentLoaded', () => {
+        const picker = document.getElementById('log-date');
+        const hidden = document.getElementById('hidden-log-date');
+        if (picker && hidden) picker.addEventListener('change', () => hidden.value = picker.value);
+    });
 
     function switchTab(tab) {
         currentTab = tab;
@@ -173,6 +187,7 @@
         document.getElementById('hidden-image-path').value = imagePath;
         document.getElementById('hidden-gemini-response').value = JSON.stringify(data);
         document.getElementById('hidden-total-calories').value = data.total_calories;
+        document.getElementById('hidden-log-date').value = document.getElementById('log-date').value;
         document.getElementById('confirm-section').classList.remove('hidden');
         document.getElementById('confirm-section').classList.add('flex');
         document.getElementById('save-form').classList.remove('hidden');
