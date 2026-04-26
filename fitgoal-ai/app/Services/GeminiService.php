@@ -9,11 +9,27 @@ use Illuminate\Support\Facades\Http;
 class GeminiService
 {
     private string $apiKey;
-    private string $baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
+    private string $baseUrl;
+    private ?string $proxy;
 
     public function __construct()
     {
-        $this->apiKey = config('services.gemini.key');
+        $this->apiKey  = config('services.gemini.key');
+        $model         = config('services.gemini.model', 'gemini-1.5-flash');
+        $this->baseUrl = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
+        $this->proxy   = config('services.gemini.proxy') ?: null;
+    }
+
+    /**
+     * Build an HTTP client, optionally routing through the configured proxy.
+     */
+    private function http(): \Illuminate\Http\Client\PendingRequest
+    {
+        $client = Http::withOptions([]);
+        if ($this->proxy) {
+            $client = Http::withOptions(['proxy' => $this->proxy]);
+        }
+        return $client;
     }
 
     /**
@@ -44,7 +60,7 @@ class GeminiService
     {
         $prompt = $this->buildSuggestionsPrompt($user, $context);
 
-        $response = Http::post("{$this->baseUrl}?key={$this->apiKey}", [
+        $response = $this->http()->post("{$this->baseUrl}?key={$this->apiKey}", [
             'contents' => [
                 ['parts' => [['text' => $prompt]]]
             ],
@@ -74,7 +90,7 @@ class GeminiService
             ];
         }
 
-        $response = Http::post("{$this->baseUrl}?key={$this->apiKey}", [
+        $response = $this->http()->post("{$this->baseUrl}?key={$this->apiKey}", [
             'contents' => [
                 ['parts' => $parts]
             ],

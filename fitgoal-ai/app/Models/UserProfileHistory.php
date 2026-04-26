@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class UserProfileHistory extends Model
 {
+    protected $table = 'user_profile_history';
+
     public $timestamps = false;
 
     protected $fillable = [
