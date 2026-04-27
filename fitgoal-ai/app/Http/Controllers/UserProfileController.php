@@ -48,8 +48,10 @@ class UserProfileController extends Controller
      */
     public function edit(Request $request): View
     {
-        $profile = $request->user()->profile;
-        $history = $request->user()->profileHistory()->orderBy('recorded_at', 'desc')->get();
+        $profile = $request->user()->profile ?? new \App\Models\UserProfile();
+        $history = $profile->exists
+            ? $request->user()->profileHistory()->orderBy('recorded_at', 'desc')->get()
+            : collect();
 
         return view('profile.health-edit', compact('profile', 'history'));
     }
@@ -76,6 +78,6 @@ class UserProfileController extends Controller
         $profile->daily_calorie_target = $this->calculator->calculateRequiredDailyDeficit($profile);
         $profile->save();
 
-        return redirect()->route('profile.edit')->with('success', __('profile.profile_updated'));
+        return redirect()->route('profile.health.edit')->with('success', __('profile.profile_updated'));
     }
 }

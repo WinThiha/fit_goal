@@ -1,12 +1,15 @@
 <x-app-layout>
-    <div class="bg-background text-on-background min-h-screen flex flex-col font-body-md antialiased pt-[80px] pb-[80px] md:pb-0">
+    <div class="text-gray-900 dark:text-on-background min-h-screen flex flex-col font-body-md antialiased pt-[80px] pb-[80px] md:pb-0">
         <!-- Main Canvas -->
         <main class="flex-grow container mx-auto px-container-padding py-stack-lg max-w-5xl flex flex-col gap-stack-lg">
-            <header class="flex justify-between items-end border-b border-[#333333] pb-stack-sm">
-                <h1 class="font-headline-lg text-[32px] text-on-surface">History</h1>
-                <div class="flex gap-stack-sm">
-                    <form method="GET" id="date-form">
-                        <input name="date" onchange="document.getElementById('date-form').submit()" class="bg-[#1E1E1E] text-on-surface px-4 py-2 rounded border border-[#333333] hover:border-primary-container transition-colors focus:ring-1 focus:ring-primary-container outline-none font-body-md" type="date" value="{{ request('date', now()->toDateString()) }}"/>
+            <header class="flex justify-between items-end border-b border-gray-300 dark:border-[#333333] pb-stack-sm">
+                <h1 class="font-headline-lg text-[32px] text-gray-900 dark:text-on-surface">{{ __('navigation.history') }}</h1>
+                <div class="flex gap-stack-sm items-center">
+                    <form method="GET" id="date-form" class="flex gap-2 items-center">
+                        <input name="date" onchange="document.getElementById('date-form').submit()" class="bg-[#1E1E1E] text-on-surface px-4 py-2 rounded border border-[#333333] hover:border-primary-container transition-colors focus:ring-1 focus:ring-primary-container outline-none font-body-md" type="date" value="{{ request('date') }}"/>
+                        @if(request('date'))
+                            <a href="{{ route('food.history') }}" class="text-tertiary hover:text-primary-container text-xs uppercase tracking-wider font-bold">Clear</a>
+                        @endif
                     </form>
                 </div>
             </header>
@@ -16,26 +19,27 @@
                 <!-- List of Entries -->
                 <div class="flex flex-col gap-stack-md w-full">
                     @forelse($logs as $log)
-                        <!-- Entry Item -->
-                        <div onclick="showDetail('{{ $log->log_date->format('Y-m-d') }}')" class="bg-[#1E1E1E] rounded-lg p-stack-md border border-[#333333] hover:border-primary-container transition-all cursor-pointer group flex flex-col sm:flex-row justify-between items-start sm:items-center gap-stack-md relative overflow-hidden">
+                        @php $logDate = \Illuminate\Support\Carbon::parse($log->log_date)->format('Y-m-d'); @endphp
+                        <!-- Date Group Item -->
+                        <div onclick="showDetail('{{ $logDate }}')" class="bg-[#1E1E1E] rounded-lg p-stack-md border border-[#333333] hover:border-primary-container transition-all cursor-pointer group flex flex-col sm:flex-row justify-between items-start sm:items-center gap-stack-md relative overflow-hidden">
                             <div class="absolute top-0 left-0 w-1 h-full bg-primary-container"></div>
                             <div class="flex items-center gap-stack-md z-10 pl-2">
                                 <div class="bg-surface-container-highest p-3 rounded-full flex items-center justify-center">
-                                    <span class="material-symbols-outlined text-primary-container">{{ $log->input_type === 'image' ? 'photo_camera' : 'restaurant' }}</span>
+                                    <span class="material-symbols-outlined text-primary-container">calendar_today</span>
                                 </div>
                                 <div class="flex flex-col">
-                                    <h4 class="font-headline-md text-[20px] leading-tight text-on-surface">{{ $log->created_at->format('Y-m-d H:i:s') }}</h4>
-                                    <span class="text-sm text-tertiary">1 entry</span>
+                                    <h4 class="font-headline-md text-[20px] leading-tight text-on-surface">{{ $logDate }}</h4>
+                                    <span class="text-sm text-tertiary">{{ $log->entry_count }} {{ $log->entry_count == 1 ? 'entry' : 'entries' }}</span>
                                 </div>
                             </div>
                             <div class="flex items-center gap-stack-lg w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 border-[#333333] pt-stack-md sm:pt-0">
                                 <div class="text-center sm:text-right">
-                                    <span class="block font-label-caps text-[10px] text-tertiary uppercase">Calories</span>
-                                    <span class="font-headline-md text-[18px] text-on-surface">{{ number_format($log->total_calories, 0) }}</span>
+                                    <span class="block font-label-caps text-[10px] text-tertiary uppercase">Day Total</span>
+                                    <span class="font-headline-md text-[18px] text-on-surface">{{ number_format($log->day_total, 0) }} <span class="text-[12px] text-tertiary">kcal</span></span>
                                 </div>
-                                <div class="text-center sm:text-right hidden sm:block">
-                                    <span class="material-symbols-outlined text-tertiary group-hover:text-primary-container transition-colors">chevron_right</span>
-                                </div>
+                                <button type="button" class="inline-flex items-center gap-1 text-primary-container hover:text-inverse-primary text-xs uppercase tracking-wider font-bold transition-colors">
+                                    View Detail <span class="material-symbols-outlined text-base">chevron_right</span>
+                                </button>
                             </div>
                         </div>
                     @empty

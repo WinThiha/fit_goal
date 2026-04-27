@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex-grow pt-24 pb-24 md:pb-12 px-4 md:px-container-padding flex flex-col items-center">
         <div class="w-full max-w-2xl mt-8">
-            <h1 class="font-headline-lg text-headline-lg mb-8 text-center text-primary-fixed-dim">{{ __('profile.edit_profile') }}</h1>
+            <h1 class="font-headline-lg text-headline-lg mb-8 text-center text-gray-900 dark:text-primary-fixed-dim">{{ __('profile.edit_profile') }}</h1>
             
             @if(session('success'))
                 <div class="bg-green-100 text-green-800 p-4 rounded mb-6">{{ session('success') }}</div>
@@ -12,7 +12,9 @@
                 <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#D81B60] to-transparent opacity-75"></div>
                 <form method="POST" action="{{ route('profile.update') }}" class="p-6 md:p-8 space-y-6">
                     @csrf
-                    @method('PUT')
+                    @if($profile->exists)
+                        @method('PUT')
+                    @endif
 
                     <!-- Metrics -->
                     <h3 class="font-headline-md text-xl text-primary-fixed-dim mb-4">Physical Metrics</h3>

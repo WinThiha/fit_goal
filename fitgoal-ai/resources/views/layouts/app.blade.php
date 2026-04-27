@@ -44,8 +44,17 @@
         </style>
         <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     </head>
-    <body class="font-sans antialiased dark pb-[80px] md:pb-0 pt-[80px] md:pt-[80px] bg-background">
-        <div class="min-h-screen bg-background text-on-background selection:bg-primary-container selection:text-white">
+    <script>
+        // Apply persisted theme before paint to avoid flash
+        (function () {
+            const saved = localStorage.getItem('theme');
+            const wantsLight = saved === 'light';
+            document.documentElement.classList.toggle('dark', !wantsLight);
+            document.documentElement.classList.toggle('light', wantsLight);
+        })();
+    </script>
+    <body class="font-sans antialiased pb-[80px] md:pb-0 pt-[80px] md:pt-[80px] bg-gray-50 dark:bg-background">
+        <div class="min-h-screen bg-gray-50 dark:bg-background text-gray-900 dark:text-on-background selection:bg-primary-container selection:text-white">
             @include('layouts.navigation')
 
             <!-- Page Heading -->
@@ -65,6 +74,26 @@
             </main>
         </div>
 
+        <script>
+            // Theme toggle wiring
+            document.addEventListener('DOMContentLoaded', function () {
+                const btn = document.getElementById('theme-toggle');
+                const icon = document.getElementById('theme-toggle-icon');
+                const sync = () => {
+                    if (!icon) return;
+                    icon.textContent = document.documentElement.classList.contains('dark') ? 'light_mode' : 'dark_mode';
+                };
+                sync();
+                if (btn) {
+                    btn.addEventListener('click', () => {
+                        const dark = document.documentElement.classList.toggle('dark');
+                        document.documentElement.classList.toggle('light', !dark);
+                        localStorage.setItem('theme', dark ? 'dark' : 'light');
+                        sync();
+                    });
+                }
+            });
+        </script>
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 // Initialize Flatpickr on all date inputs to give a dark-mode compatible 

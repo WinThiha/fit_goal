@@ -2,9 +2,11 @@
 
 return [
     'dashboard' => 'Dashboard',
-    'log_food' => 'Log Food',
-    'history' => 'History',
+    'log_food' => 'Food Tracking',
+    'history' => 'Food History',
     'profile' => 'Profile',
+    'user_info' => 'User Info',
+    'meal_plan' => 'Meal Plan',
     'logout' => 'Log Out',
     'login' => 'Log In',
     'register' => 'Register',

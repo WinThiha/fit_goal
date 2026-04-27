@@ -19,11 +19,15 @@ class FoodHistoryController extends Controller
             $query->whereDate('log_date', $request->date);
         }
 
-        $logs = $query->orderByDesc('created_at')
+        $logs = $query->selectRaw('log_date, SUM(total_calories) as day_total, COUNT(*) as entry_count')
+            ->groupBy('log_date')
+            ->orderByDesc('log_date')
             ->paginate(15);
 
         return view('food.history', compact('logs'));
-    }    /**
+    }
+
+    /**
      * Return all entries for a specific date (for detail modal).
      */
     public function detail(Request $request, string $date): JsonResponse|View

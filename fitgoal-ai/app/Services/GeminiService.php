@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Http;
 
 class GeminiService
 {
+    private const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    private const MEALS = ['breakfast', 'lunch', 'dinner'];
+
     private string $apiKey;
     private string $baseUrl;
     private ?string $proxy;
@@ -38,7 +41,13 @@ class GeminiService
     public function parseTextFood(string $text, string $locale): array
     {
         $prompt = $this->buildFoodParsePrompt($text, $locale);
-        return $this->callGemini($prompt);
+        $parsed = $this->callGeminiJson($prompt);
+
+        if (!isset($parsed['items']) || !isset($parsed['total_calories'])) {
+            throw new GeminiException('Gemini returned an invalid or malformed JSON response.');
+        }
+
+        return $parsed;
     }
 
     /**
@@ -50,7 +59,13 @@ class GeminiService
         $mimeType = mime_content_type(storage_path('app/public/' . $imagePath));
 
         $prompt = $this->buildFoodParsePrompt(null, $locale, $imageData, $mimeType);
-        return $this->callGemini($prompt, $imageData, $mimeType);
+        $parsed = $this->callGeminiJson($prompt, $imageData, $mimeType);
+
+        if (!isset($parsed['items']) || !isset($parsed['total_calories'])) {
+            throw new GeminiException('Gemini returned an invalid or malformed JSON response.');
+        }
+
+        return $parsed;
     }
 
     /**
@@ -75,9 +90,36 @@ class GeminiService
     }
 
     /**
-     * Make a Gemini API call and parse the JSON food response.
+     * Generate a 7-day (Mon-Sun) meal plan tailored to the user's profile and locale.
      */
-    private function callGemini(string $textPrompt, ?string $imageData = null, ?string $mimeType = null): array
+    public function generateMealPlan(User $user): array
+    {
+        $locale = app()->getLocale();
+        $prompt = $this->buildMealPlanPrompt($user, $locale);
+        $parsed = $this->callGeminiJson($prompt);
+
+        foreach (self::DAYS as $day) {
+            if (!isset($parsed[$day]) || !is_array($parsed[$day])) {
+                throw new GeminiException("Gemini meal plan response missing day: {$day}");
+            }
+            foreach (self::MEALS as $meal) {
+                if (!isset($parsed[$day][$meal]['name'], $parsed[$day][$meal]['calories'])) {
+                    throw new GeminiException("Gemini meal plan missing {$meal} for {$day}.");
+                }
+            }
+            if (!isset($parsed[$day]['total'])) {
+                throw new GeminiException("Gemini meal plan missing total for {$day}.");
+            }
+        }
+
+        return $parsed;
+    }
+
+    /**
+     * Make a Gemini API call and decode the JSON response.
+     * Strips markdown code fences Gemini sometimes wraps responses in.
+     */
+    private function callGeminiJson(string $textPrompt, ?string $imageData = null, ?string $mimeType = null): array
     {
         $parts = [['text' => $textPrompt]];
 
@@ -103,14 +145,13 @@ class GeminiService
         $data = $response->json();
         $text = $data['candidates'][0]['content']['parts'][0]['text'] ?? '';
 
-        // Extract JSON from response (Gemini may wrap it in markdown code blocks)
         $text = preg_replace('/^```json\s*/m', '', $text);
         $text = preg_replace('/^```\s*/m', '', $text);
         $text = trim($text);
 
         $parsed = json_decode($text, true);
 
-        if (json_last_error() !== JSON_ERROR_NONE || !isset($parsed['items']) || !isset($parsed['total_calories'])) {
+        if (json_last_error() !== JSON_ERROR_NONE || !is_array($parsed)) {
             throw new GeminiException('Gemini returned an invalid or malformed JSON response.');
         }
 
@@ -183,12 +224,70 @@ Provide a very precise, short, and actionable markdown summary (max 3 bullet poi
 PROMPT;
     }
 
+    private function buildMealPlanPrompt(User $user, string $locale): string
+    {
+        $localeInstruction = $this->getLocaleInstruction($locale);
+        $cuisineInstruction = $this->getCuisineInstruction($locale);
+
+        $profile = $user->profile;
+        $calorieTarget = $profile->daily_calorie_target;
+        $weightDirection = $profile->target_weight_kg < $profile->weight_kg
+            ? 'lose weight (calorie deficit)'
+            : ($profile->target_weight_kg > $profile->weight_kg ? 'gain weight (calorie surplus)' : 'maintain weight');
+        $activity = $profile->activity_level ?? 'sedentary';
+        $age = $profile->age;
+        $gender = $profile->gender;
+
+        return <<<PROMPT
+{$localeInstruction}
+
+You are a nutritionist designing a 7-day meal plan.
+
+User Profile:
+- Age: {$age}
+- Gender: {$gender}
+- Activity level: {$activity}
+- Goal: {$weightDirection}
+- Daily calorie target: {$calorieTarget} kcal
+
+{$cuisineInstruction}
+
+Design a meal plan covering Monday through Sunday. Each day MUST contain exactly three meals: breakfast, lunch, and dinner. Each daily total SHOULD fall within roughly 10% of the {$calorieTarget} kcal target.
+
+Return ONLY a valid JSON object with this EXACT structure (lowercase day keys, no markdown, no commentary):
+{
+  "monday":    { "breakfast": {"name": "...", "calories": 350}, "lunch": {"name": "...", "calories": 500}, "dinner": {"name": "...", "calories": 600}, "total": 1450 },
+  "tuesday":   { "breakfast": {...}, "lunch": {...}, "dinner": {...}, "total": 0 },
+  "wednesday": { "breakfast": {...}, "lunch": {...}, "dinner": {...}, "total": 0 },
+  "thursday":  { "breakfast": {...}, "lunch": {...}, "dinner": {...}, "total": 0 },
+  "friday":    { "breakfast": {...}, "lunch": {...}, "dinner": {...}, "total": 0 },
+  "saturday":  { "breakfast": {...}, "lunch": {...}, "dinner": {...}, "total": 0 },
+  "sunday":    { "breakfast": {...}, "lunch": {...}, "dinner": {...}, "total": 0 }
+}
+
+Rules:
+- "name" is a string (the meal name in the requested language).
+- "calories" and "total" are integers.
+- Vary meals across the week; avoid repeating the exact same meal more than twice.
+- Return ONLY the JSON object.
+PROMPT;
+    }
+
     private function getLocaleInstruction(string $locale): string
     {
         return match($locale) {
             'my' => 'Respond in Myanmar (Burmese) language.',
             'ja' => '日本語で答えてください。',
             default => 'Respond in English.',
+        };
+    }
+
+    private function getCuisineInstruction(string $locale): string
+    {
+        return match($locale) {
+            'my' => 'Suggest meals typical of Myanmar (Burmese) cuisine.',
+            'ja' => 'Suggest meals typical of Japanese cuisine.',
+            default => 'Suggest balanced, internationally familiar meals.',
         };
     }
 }
